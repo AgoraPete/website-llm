@@ -1,0 +1,69 @@
+# Model Candidates Research - Actual Sizes
+
+## Category A: Extremely Quantized Small Models
+
+### TinyLlama-1.1B
+- HuggingFace: https://huggingface.co/TinyLlama/TinyLlama-1.1B-Chat-v1.0
+- GGUF quantizations available: q4_0 (estimated ~600-700MB)
+- Web runtime: ONNX, some WebGPU exploration ongoing
+- Status: Most mature tiny model
+
+### Phi-2.7B
+- HuggingFace: https://huggingface.co/microsoft/phi-2
+- GGUF q4_0: ~1.5GB, q3_K_M: ~1.2GB, q2_K: ~800MB
+- Web runtime: Limited WebGPU support
+- Status: Larger than target but worth checking extreme quantization
+
+### Qwen1.5-0.5B
+- HuggingFace: https://huggingface.co/Qwen/Qwen1.5-0.5B-Chat
+- Parameters: 500M
+- Estimated GGUF q4: ~300-400MB
+- Web runtime: Limited testing
+- Status: Very small, needs WebGPU validation
+
+### Phi-3-mini (3.8B)
+- HuggingFace: https://huggingface.co/microsoft/Phi-3-mini-4k-instruct
+- GGUF q4_K_M: ~2.3GB, q3_K_M: ~1.8GB
+- Larger than target, probably not suitable
+
+## Category B: Encoder Models (Classification Only)
+
+### DistilBERT
+- Size: 66M parameters, ~250MB FP32, ~50-100MB INT8
+- Use case: Query classification, safety gating
+- Limitation: Encoder-only, cannot generate answers
+
+### MobileBERT
+- Size: 25M parameters, ~50MB FP16
+- Use case: Lightweight classification
+- Limitation: Encoder-only
+
+## Category C: Experimental / Extreme Quantization
+
+### BitNet-3B
+- Research paper: 1-bit, ~400MB theoretical minimum
+- Status: No proven WebGPU runtime yet
+- Risk: Untested in browser, quality unknown
+
+## WebGPU Runtime Landscape
+
+1. **ONNX Runtime Web**: Better WebGPU support, mostly for inference
+2. **Transformers.js**: Limited quantization support, primarily ONNX/WASM
+3. **Ollama/llama.cpp**: Server-based, not browser-native
+4. **TensorFlow.js**: Limited LLM support
+5. **Custom WebGPU**: Experimental community efforts (MediaPipe, etc.)
+
+## Actual Quantization Reality
+
+For sub-50MB targets:
+- 1B parameter model INT4: ~500MB (still too large)
+- 500M parameter model INT4: ~250-300MB (still too large)
+- 100M parameter model INT4: ~50MB (encoder-only models work here)
+
+**CRITICAL FINDING**: Getting a generative model below 50MB is extremely difficult.
+Options:
+1. Relax the 50MB constraint to 200-300MB (1B model INT4)
+2. Use a hybrid: tiny classifier (50MB) + larger synthesizer (200MB) = 250MB total
+3. Use BitNet if/when it's proven in WebGPU (theoretical ~400MB for 3B)
+4. Go fully encoder-based for classification, use RAG-only for synthesis (no model answering)
+

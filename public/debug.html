@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Console</title>
+    <style>
+        body {
+            font-family: monospace;
+            background: #1a1a1a;
+            color: #0f0;
+            padding: 20px;
+            line-height: 1.4;
+        }
+        #console {
+            background: #000;
+            border: 1px solid #0f0;
+            padding: 10px;
+            height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .log { color: #0f0; }
+        .error { color: #f00; }
+        .warn { color: #ff0; }
+        button {
+            padding: 10px 20px;
+            background: #0f0;
+            color: #000;
+            border: none;
+            cursor: pointer;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+        button:hover { background: #0a0; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Debug Console</h1>
+    <p>This page captures all console messages to help debug the app.</p>
+    
+    <div>
+        <button onclick="testModelLoader()">Test ModelLoader</button>
+        <button onclick="testImports()">Test Imports</button>
+        <button onclick="clearLog()">Clear Log</button>
+    </div>
+    
+    <div id="console"></div>
+
+    <script>
+        const consoleEl = document.getElementById('console');
+        
+        // Override console methods
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+        
+        function addLog(message, type = 'log') {
+            const entry = document.createElement('div');
+            entry.className = type;
+            entry.textContent = `[${type.toUpperCase()}] ${message}`;
+            consoleEl.appendChild(entry);
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+        
+        console.log = function(...args) {
+            addLog(args.join(' '), 'log');
+            originalLog.apply(console, args);
+        };
+        
+        console.error = function(...args) {
+            addLog(args.join(' '), 'error');
+            originalError.apply(console, args);
+        };
+        
+        console.warn = function(...args) {
+            addLog(args.join(' '), 'warn');
+            originalWarn.apply(console, args);
+        };
+        
+        function clearLog() {
+            consoleEl.innerHTML = '';
+        }
+        
+        async function testImports() {
+            console.log('=== Testing Module Imports ===');
+            try {
+                console.log('Importing ModelManager...');
+                const { ModelManager } = await import('./js/model-manager.js');
+                console.log('✓ ModelManager imported successfully');
+                console.log('Methods:', Object.getOwnPropertyNames(ModelManager.prototype));
+            } catch (error) {
+                console.error('✗ Failed to import:', error.message);
+                console.error('Stack:', error.stack);
+            }
+        }
+        
+        async function testModelLoader() {
+            console.log('=== Testing ModelLoader ===');
+            try {
+                console.log('Importing ModelLoader...');
+                const { ModelLoader } = await import('./js/model-loader.js');
+                console.log('✓ ModelLoader imported successfully');
+                
+                console.log('Creating ModelLoader instance...');
+                const loader = new ModelLoader('/models');
+                console.log('✓ Instance created');
+                console.log('Total size:', loader.totalSize + 'MB');
+                console.log('Files:', loader.files.length);
+                
+                console.log('Setting up progress callback...');
+                let updateCount = 0;
+                loader.onProgress((progress) => {
+                    updateCount++;
+                    if (updateCount % 2 === 0) {  // Log every 2nd update
+                        console.log(`Progress: ${progress.percent}% (${progress.loaded.toFixed(1)}/${progress.total.toFixed(1)}MB)`);
+                    }
+                });
+                
+                console.log('Starting load...');
+                const results = await loader.load();
+                console.log('✓ Load complete');
+                console.log('Results:', results);
+            } catch (error) {
+                console.error('✗ Error:', error.message);
+                console.error('Stack:', error.stack);
+            }
+        }
+        
+        // Log initial page load
+        console.log('Debug console loaded');
+        console.log('Ready to test. Click buttons above.');
+    </script>
+</body>
+</html>

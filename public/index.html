@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Offline Energy Transition Q&A powered by local LLM">
+    <title>Energy Transition Q&A</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='75' font-size='75'>⚡</text></svg>">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <header class="app-header">
+            <h1>Energy Transition Q&A</h1>
+            <p class="subtitle">Offline • Evidence-Grounded • Always Fresh</p>
+            <div class="status-bar">
+                <span id="model-status" class="status-indicator loading">Initializing...</span>
+                <span id="offline-status" class="status-indicator ready">Offline mode active</span>
+                <span id="corpus-status" class="status-indicator">Corpus ready</span>
+                <span class="model-selector-wrapper">
+                    <label for="model-select">Model:</label>
+                    <select id="model-select">
+                        <option value="qwen">Qwen1.5-0.5B (Transformers.js)</option>
+                        <option value="bonsai-1bit">Bonsai 1.7B 1-bit (Wllama)</option>
+                        <option value="bonsai-ternary">Bonsai 1.7B Ternary (Wllama)</option>
+                    </select>
+                    <button id="load-model-btn" class="load-btn">Load</button>
+                </span>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <div class="chat-container">
+                <div id="messages" class="messages-area">
+                    <div class="welcome-message">
+                        <h2>Welcome to Energy Transition Q&A</h2>
+                        <p>Ask questions about renewable energy, climate policy, energy efficiency, and more.</p>
+                        <p class="hint">Example: "What are the benefits of solar energy?" or "Tell me about wind turbines"</p>
+                    </div>
+                </div>
+
+                <div class="input-area">
+                    <form id="query-form" class="query-form">
+                        <input 
+                            type="text" 
+                            id="query-input" 
+                            placeholder="Ask a question about energy transition..." 
+                            disabled
+                            autocomplete="off"
+                        >
+                        <button type="submit" id="query-button" disabled>Send</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Source Drawer -->
+            <aside id="source-drawer" class="source-drawer closed">
+                <div class="drawer-header">
+                    <h3>Sources</h3>
+                    <button class="close-btn" id="close-drawer">✕</button>
+                </div>
+                <div id="sources-list" class="sources-list">
+                    <!-- Citations will be populated here -->
+                </div>
+            </aside>
+        </main>
+
+        <footer class="app-footer">
+            <p>All processing happens on your device. No data is sent to external servers.</p>
+        </footer>
+    </div>
+
+    <!-- Service Worker -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js').catch(err => {
+                console.log('Service Worker registration failed:', err);
+            });
+        }
+    </script>
+
+    <!-- Main Application -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>

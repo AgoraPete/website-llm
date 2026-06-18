@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>App Initialization Test</title>
+    <style>
+        body { font-family: monospace; background: #f0f0f0; padding: 20px; }
+        .box { background: white; border: 1px solid #ccc; padding: 15px; margin: 10px 0; border-radius: 4px; }
+        .success { background: #d4edda; border-color: #28a745; }
+        .error { background: #f8d7da; border-color: #dc3545; }
+        .log { background: #e7f3ff; border-color: #0066cc; }
+        h2 { margin-top: 0; }
+        pre { background: #f5f5f5; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🔧 App Initialization Test</h1>
+    
+    <div id="results"></div>
+
+    <script type="module">
+        const resultsEl = document.getElementById('results');
+        
+        function addResult(title, success, message) {
+            const box = document.createElement('div');
+            let className = 'box ';
+            if (success === true) className += 'success';
+            else if (success === false) className += 'error';
+            else className += 'log';
+            
+            box.className = className;
+            box.innerHTML = `<h2>${success === true ? '✓' : success === false ? '✗' : 'ℹ'} ${title}</h2><pre>${message}</pre>`;
+            resultsEl.appendChild(box);
+        }
+        
+        // Capture all console output
+        const logs = [];
+        const origLog = console.log;
+        const origError = console.error;
+        console.log = function(...args) {
+            logs.push('[LOG] ' + args.join(' '));
+            origLog.apply(console, args);
+        };
+        console.error = function(...args) {
+            logs.push('[ERROR] ' + args.join(' '));
+            origError.apply(console, args);
+        };
+        
+        try {
+            console.log('=== Starting App Initialization Test ===');
+            
+            console.log('Step 1: Importing App class');
+            const { default: App } = await import('./js/app.js').catch(err => {
+                console.error('Failed to import app.js as default export, trying named import');
+                return import('./js/app.js');
+            });
+            console.log('App import result:', { default: App });
+            
+            console.log('Step 2: Checking what was exported from app.js');
+            const appModule = await import('./js/app.js');
+            console.log('app.js exports:', Object.keys(appModule));
+            
+            addResult('✓ Imports Work', true, logs.join('\n'));
+            
+        } catch (e) {
+            console.error('ERROR:', e.message);
+            console.error('Stack:', e.stack);
+            addResult('✗ Import Failed', false, logs.join('\n') + '\n\nERROR:\n' + e.message + '\n\nStack:\n' + e.stack);
+        }
+    </script>
+</body>
+</html>

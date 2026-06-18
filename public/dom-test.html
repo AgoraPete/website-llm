@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DOM Test</title>
+    <style>
+        body { font-family: monospace; background: #f0f0f0; padding: 20px; }
+        #status { background: white; border: 2px solid #ccc; padding: 20px; border-radius: 4px; min-height: 200px; }
+        .success { border-color: #28a745; background: #d4edda; }
+        .error { border-color: #dc3545; background: #f8d7da; }
+        .log { color: #666; }
+    </style>
+</head>
+<body>
+    <h1>🔍 DOM Readiness Test</h1>
+    
+    <div id="status">
+        <p>Waiting for page to load...</p>
+    </div>
+
+    <script type="module">
+        const statusEl = document.getElementById('status');
+        const logs = [];
+        
+        function log(msg) {
+            logs.push(msg);
+            console.log(msg);
+            updateStatus();
+        }
+        
+        function updateStatus() {
+            statusEl.innerHTML = '<h2>Status Log:</h2><pre>' + logs.join('\n') + '</pre>';
+        }
+        
+        log('1. Module script is executing (synchronously)');
+        log('2. Document.readyState: ' + document.readyState);
+        
+        // Check if DOM is already ready
+        if (document.readyState === 'loading') {
+            log('3. DOM is still loading, waiting for DOMContentLoaded');
+        } else {
+            log('3. DOM is already loaded (' + document.readyState + ')');
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            log('4. DOMContentLoaded event fired!');
+            log('5. Document.readyState: ' + document.readyState);
+        });
+        
+        window.addEventListener('load', () => {
+            log('6. Window load event fired!');
+        });
+        
+        // Set a timeout to check state later
+        setTimeout(() => {
+            log('7. (After 100ms) Document.readyState: ' + document.readyState);
+        }, 100);
+        
+        setTimeout(() => {
+            log('8. (After 500ms) Document.readyState: ' + document.readyState);
+            statusEl.classList.add('success');
+        }, 500);
+    </script>
+</body>
+</html>

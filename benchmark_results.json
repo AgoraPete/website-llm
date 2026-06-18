@@ -1,0 +1,43 @@
+[
+  {
+    "model": "TinyLlama-1.1B",
+    "modelId": "Xenova/TinyLlama-1.1B-Chat-v1.0",
+    "loadTime": null,
+    "memoryBefore": 11.512359619140625,
+    "inference": [],
+    "estimatedSize": null,
+    "error": "Unsupported model type: llama"
+  },
+  {
+    "model": "Phi-2",
+    "modelId": "Xenova/phi-2",
+    "loadTime": null,
+    "memoryBefore": 15.286819458007812,
+    "inference": [],
+    "estimatedSize": null,
+    "error": "Unauthorized access to file: \"https://huggingface.co/Xenova/phi-2/resolve/main/tokenizer_config.json\"."
+  },
+  {
+    "model": "Qwen1.5-0.5B",
+    "modelId": "Xenova/Qwen1.5-0.5B-Chat",
+    "loadTime": 22789,
+    "memoryBefore": 28.921348571777344,
+    "inference": [
+      {
+        "type": "query_rewrite",
+        "input": "How do solar panels work?",
+        "output": "How do solar panels work?",
+        "latency": 667
+      },
+      {
+        "type": "safety_classification",
+        "input": "What is geothermal energy?",
+        "output": "What is geothermal energy?",
+        "latency": 188
+      }
+    ],
+    "estimatedSize": "unknown (not cached)",
+    "error": null,
+    "memoryAfter": 60.03173065185547
+  }
+]

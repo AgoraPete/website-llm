@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Loader Test</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: monospace;
+            background: #1f2937;
+            color: #e5e7eb;
+            padding: 2rem;
+            line-height: 1.6;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { margin-bottom: 1rem; color: #10b981; }
+        .test-section { margin-bottom: 2rem; padding: 1rem; border: 1px solid #374151; border-radius: 4px; }
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #374151;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #059669);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            width: 0%;
+            transition: width 0.1s ease;
+        }
+        .file-check {
+            padding: 0.5rem;
+            margin: 0.25rem 0;
+            border-radius: 2px;
+            font-size: 0.9rem;
+        }
+        .file-check.success { background: #10b98111; color: #10b981; }
+        .file-check.error { background: #ef444411; color: #ef4444; }
+        .file-check.loading { background: #f59e0b11; color: #f59e0b; }
+        button {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 1rem;
+        }
+        button:hover { background: #059669; }
+        button:disabled { background: #6b7280; cursor: not-allowed; }
+        .log { 
+            background: #111827; 
+            padding: 1rem; 
+            border-radius: 4px; 
+            max-height: 300px;
+            overflow-y: auto;
+            font-size: 0.85rem;
+            margin-top: 1rem;
+        }
+        .log-entry { margin: 0.25rem 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Model Loader Test</h1>
+        
+        <div class="test-section">
+            <h2>File Check</h2>
+            <p>Testing if all model files are accessible from /models/</p>
+            <div id="file-checks"></div>
+            <button id="check-files" onclick="checkFiles()">Check Files</button>
+        </div>
+
+        <div class="test-section">
+            <h2>Load Progress Simulation</h2>
+            <p>Simulating model file load progress</p>
+            <div class="progress-bar">
+                <div id="progress-fill" class="progress-fill" style="width: 0%;">0%</div>
+            </div>
+            <div id="progress-status" style="margin-top: 0.5rem; font-size: 0.9rem; color: #9ca3af;">Ready</div>
+            <button id="simulate-load" onclick="simulateLoad()">Simulate Load</button>
+        </div>
+
+        <div class="test-section">
+            <h2>Console Output</h2>
+            <div id="log" class="log"></div>
+        </div>
+    </div>
+
+    <script>
+        function log(message) {
+            const logEl = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = new Date().toLocaleTimeString() + ' - ' + message;
+            logEl.appendChild(entry);
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(message);
+        }
+
+        async function checkFiles() {
+            log('🔍 Checking model files...');
+            const files = [
+                '/models/config.json',
+                '/models/generation_config.json',
+                '/models/tokenizer.json',
+                '/models/tokenizer_config.json',
+                '/models/onnx/decoder_model_merged_quantized.onnx'
+            ];
+
+            const checksEl = document.getElementById('file-checks');
+            checksEl.innerHTML = '';
+
+            for (const file of files) {
+                try {
+                    const response = await fetch(file, { method: 'HEAD' });
+                    const checkEl = document.createElement('div');
+                    checkEl.className = 'file-check ' + (response.ok ? 'success' : 'error');
+                    const size = response.headers.get('content-length');
+                    const sizeMB = size ? (parseInt(size) / (1024 * 1024)).toFixed(1) : '?';
+                    checkEl.textContent = (response.ok ? '✓' : '✗') + ' ' + file + ' (' + sizeMB + 'MB)';
+                    checksEl.appendChild(checkEl);
+                    log((response.ok ? '✓' : '✗') + ' ' + file + ' HTTP ' + response.status);
+                } catch (error) {
+                    const checkEl = document.createElement('div');
+                    checkEl.className = 'file-check error';
+                    checkEl.textContent = '✗ ' + file + ' - ' + error.message;
+                    checksEl.appendChild(checkEl);
+                    log('✗ ' + file + ' - ' + error.message);
+                }
+            }
+            log('✅ File check complete');
+        }
+
+        async function simulateLoad() {
+            log('📥 Simulating model load...');
+            document.getElementById('simulate-load').disabled = true;
+            
+            const mockFiles = [
+                { name: 'config.json', size: 0.677 },
+                { name: 'generation_config.json', size: 0.179 },
+                { name: 'tokenizer.json', size: 6.8 },
+                { name: 'tokenizer_config.json', size: 1.2 },
+                { name: 'decoder_model_merged_quantized.onnx', size: 460 }
+            ];
+
+            const totalSize = mockFiles.reduce((sum, f) => sum + f.size, 0);
+            let loadedSize = 0;
+
+            for (const file of mockFiles) {
+                log('Loading ' + file.name + '...');
+                
+                // Simulate incremental loading with multiple progress updates
+                for (let i = 0; i <= 100; i += 10) {
+                    const fileProgress = i / 100;
+                    const incrementalLoaded = loadedSize + (fileProgress * file.size);
+                    const percent = Math.round((incrementalLoaded / totalSize) * 100);
+                    
+                    updateProgress(percent, file.name, incrementalLoaded.toFixed(1), totalSize.toFixed(1));
+                    await new Promise(resolve => setTimeout(resolve, 50));
+                }
+
+                loadedSize += file.size;
+                log('✓ ' + file.name + ' loaded');
+            }
+
+            log('✅ Load simulation complete');
+            document.getElementById('simulate-load').disabled = false;
+        }
+
+        function updateProgress(percent, currentFile, loaded, total) {
+            const fill = document.getElementById('progress-fill');
+            fill.style.width = percent + '%';
+            fill.textContent = percent + '%';
+            
+            const status = document.getElementById('progress-status');
+            status.textContent = currentFile + ' - ' + loaded + 'MB / ' + total + 'MB (' + percent + '%)';
+        }
+
+        log('🧪 Model Loader Test Page Loaded');
+    </script>
+</body>
+</html>

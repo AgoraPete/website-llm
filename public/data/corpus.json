@@ -1,0 +1,182 @@
+[
+  {
+    "id": "solar-1",
+    "title": "How Solar Panels Work",
+    "content": "Solar panels convert sunlight into electricity using photovoltaic cells. These cells contain semiconductor material (usually silicon) that generates electric current when exposed to photons from sunlight. When light hits the cells, it excites electrons, creating a flow of electric current through an external circuit. Solar panels are made up of many individual cells wired together. The electricity generated is DC (direct current), which is then converted to AC (alternating current) by an inverter for use in homes and businesses. Solar energy is a renewable energy source that does not produce greenhouse gases or air pollution during operation.",
+    "source": "Energy Resources Guide",
+    "date": "2024-01-15",
+    "authority": "official",
+    "synthetic": false,
+    "url": "https://example.com/solar"
+  },
+  {
+    "id": "solar-2",
+    "title": "Solar Panel Efficiency and Types",
+    "content": "Solar panel efficiency refers to how much sunlight can be converted into usable electricity. Monocrystalline panels are the most efficient at 15-22% efficiency and are made from a single crystal structure. Polycrystalline panels have efficiency of 12-18% and are made from multiple crystal fragments. Thin-film panels have lower efficiency of 7-13% but are cheaper and more flexible. The efficiency depends on the quality of the semiconductor material, how well it's manufactured, and environmental factors like temperature. Most modern residential solar panels are monocrystalline because they offer the best balance of efficiency and cost. Higher efficiency panels take up less space to generate the same amount of power.",
+    "source": "Renewable Energy Handbook",
+    "date": "2024-02-01",
+    "authority": "official",
+    "synthetic": true,
+    "url": null
+  },
+  {
+    "id": "wind-1",
+    "title": "Wind Energy Generation Basics",
+    "content": "Wind turbines convert kinetic energy from wind into electrical power. A typical wind turbine has three blades that rotate 12-16 revolutions per minute (rpm) in moderate winds. As the blades rotate, they drive a shaft connected to a generator that produces electricity. The wind speed is a critical factor - turbines need at least 10 mph wind to generate power efficiently, and they're designed to shut down in winds above 55 mph to prevent damage. Modern wind turbines can be hundreds of feet tall, with rotor diameters of 50-200 feet. Wind farms consist of multiple turbines in areas with consistent wind resources. Wind energy is one of the fastest growing renewable energy sources globally because it's clean, abundant, and cost-effective.",
+    "source": "Renewable Energy Handbook",
+    "date": "2024-02-20",
+    "authority": "official",
+    "synthetic": false,
+    "url": "https://example.com/wind"
+  },
+  {
+    "id": "wind-2",
+    "title": "Wind Farm Development and Environment",
+    "content": "Wind farms are developed in areas with strong and consistent wind resources, typically on hills, coastal areas, and plains where wind speeds are high. Before development, extensive wind resource assessments are conducted using anemometers and meteorological towers. Environmental impact assessments are required to evaluate effects on wildlife, particularly birds and bats. Modern wind turbines are designed to be bird and bat-friendly with slower rotation speeds and radar systems that can detect wildlife. Wind farms occupy land efficiently - the area between turbines can be used for agriculture or grazing. A single modern wind turbine can generate enough electricity to power 600-900 homes annually. Offshore wind farms are increasingly popular because ocean winds are stronger and more consistent than on land.",
+    "source": "Environmental Impact Studies",
+    "date": "2024-03-05",
+    "authority": "official",
+    "synthetic": true,
+    "url": null
+  },
+  {
+    "id": "geothermal-1",
+    "title": "Geothermal Energy Fundamentals",
+    "content": "Geothermal energy uses heat from inside the Earth to generate electricity and provide direct heating. The Earth's interior is heated by the slow decay of radioactive elements, maintaining temperatures of thousands of degrees Celsius at the core. In geothermal power plants, hot water or steam from deep underground is pumped to the surface to turn turbines and generate electricity. Unlike solar and wind energy which are intermittent, geothermal power plants can operate 24/7, providing reliable baseload power. Geothermal energy has a very small environmental footprint - it produces minimal greenhouse gases and doesn't require large amounts of water for cooling like fossil fuel plants. Geothermal resources are geographically limited to areas with high geothermal gradients, primarily along tectonic plate boundaries.",
+    "source": "Geothermal Energy Database",
+    "date": "2024-03-10",
+    "authority": "official",
+    "synthetic": true,
+    "url": null
+  },
+  {
+    "id": "geothermal-2",
+    "title": "Geothermal Direct Use Applications",
+    "content": "Geothermal energy can be used directly for heating without generating electricity. Direct use applications include district heating systems, greenhouse heating, and residential heating. In Iceland, geothermal energy heats over 90% of homes and buildings. Direct use geothermal systems are very efficient because they eliminate the losses associated with electricity generation. Geothermal heat pumps extract heat from the ground even in cold climates - they use shallow ground temperatures (8-15°C) to heat buildings in winter and cool them in summer. These systems can reduce heating and cooling costs by 30-40% compared to conventional systems. Geothermal direct use requires less expensive infrastructure than geothermal power plants and can be implemented in more locations.",
+    "source": "Building Systems Engineering",
+    "date": "2024-03-15",
+    "authority": "official",
+    "synthetic": true,
+    "url": null
+  },
+  {
+    "id": "climate-1",
+    "title": "Climate Change Mitigation Strategies",
+    "content": "Climate change mitigation addresses reducing greenhouse gas emissions that cause global warming. Key mitigation strategies include transitioning to renewable energy sources, improving energy efficiency, protecting forests, and implementing carbon pricing mechanisms. Renewable energy sources like solar, wind, and geothermal produce electricity without CO2 emissions. Energy efficiency improvements in buildings, transportation, and industry reduce overall energy consumption. Protecting and restoring forests is important because forests absorb CO2 from the atmosphere through photosynthesis and store it as carbon in wood. Carbon pricing (through carbon taxes or cap-and-trade systems) makes emitting CO2 expensive, incentivizing businesses and individuals to reduce emissions. The Paris Agreement commits countries worldwide to limit global warming to well below 2°C, preferably 1.5°C, above pre-industrial levels.",
+    "source": "Climate Policy Database",
+    "date": "2024-01-30",
+    "authority": "official",
+    "synthetic": false,
+    "url": null
+  },
+  {
+    "id": "climate-2",
+    "title": "Climate Adaptation and Resilience",
+    "content": "Climate adaptation involves adjusting to the impacts of climate change that are already occurring or unavoidable. Adaptation strategies include building flood defenses, developing drought-resistant crops, protecting coastlines from sea level rise, and improving emergency preparedness. Resilience is the ability to recover from climate impacts. Communities can increase resilience by diversifying livelihoods, protecting natural ecosystems, and investing in green infrastructure. Insurance and risk management mechanisms help communities cope with climate-related disasters. Climate adaptation is particularly important for vulnerable populations in developing countries who contributed least to climate change but face its most severe impacts. Both mitigation (reducing emissions) and adaptation (adjusting to impacts) are necessary because some climate change is already inevitable due to past emissions.",
+    "source": "Climate Resilience Framework",
+    "date": "2024-02-10",
+    "authority": "official",
+    "synthetic": true,
+    "url": null
+  },
+  {
+    "id": "energy-eff-1",
+    "title": "Building Energy Efficiency",
+    "content": "Building energy efficiency reduces the amount of energy needed to provide heating, cooling, lighting, and hot water. Buildings account for about 30-40% of global energy consumption and 25-30% of energy-related CO2 emissions. Key efficiency strategies include improving insulation in walls, roofs, and foundations; upgrading to efficient HVAC (heating, ventilation, and air conditioning) systems; installing LED lighting; and using programmable thermostats. Better insulation reduces heat loss in winter and heat gain in summer. Efficient HVAC systems use less energy to maintain comfortable temperatures. LED lighting uses 75% less energy than incandescent bulbs and lasts much longer. Building automation systems can optimize energy use by monitoring occupancy and adjusting heating, cooling, and lighting automatically. Energy-efficient buildings reduce operating costs and improve comfort for occupants.",
+    "source": "Building Standards Guide",
+    "date": "2024-02-15",
+    "authority": "official",
+    "synthetic": true,
+    "url": null
+  },
+  {
+    "id": "energy-eff-2",
+    "title": "Transportation Energy Efficiency",
+    "content": "Transportation accounts for about 25% of global energy-related CO2 emissions. Energy efficiency improvements in transportation include developing more efficient engines, reducing vehicle weight, improving aerodynamics, and transitioning to electric vehicles. Fuel-efficient vehicles use less gasoline or diesel per mile traveled, saving money and reducing emissions. Electric vehicles produce zero tailpipe emissions and are increasingly cost-competitive as battery technology improves and electricity becomes cleaner. Public transportation (buses, trains, subways) uses much less energy per passenger than personal vehicles. Biofuels made from renewable sources like corn and sugarcane can reduce transportation emissions, though sustainable production is important to avoid environmental problems. Active transportation like walking and cycling produces zero emissions and provides health benefits. Improving transportation efficiency is essential for meeting climate change goals.",
+    "source": "Transportation Policy Analysis",
+    "date": "2024-02-20",
+    "authority": "official",
+    "synthetic": true,
+    "url": null
+  },
+  {
+    "id": "storage-1",
+    "title": "Energy Storage Technologies",
+    "content": "Energy storage is critical for renewable energy integration because wind and solar are intermittent sources. Battery energy storage systems (BESS) store electrical energy in chemical form and can discharge quickly when needed. Lithium-ion batteries are the most common type for grid storage due to falling costs and improving performance. Pumped hydro storage uses gravity - water is pumped to a higher reservoir when electricity is cheap, then released through turbines when electricity is expensive. Compressed air energy storage stores compressed air in underground caverns, which is released to drive turbines when needed. Thermal storage stores heat in insulated containers for later use in heating systems. Hydrogen can be produced by electrolysis of water using renewable electricity, then used as a fuel or stored for later electricity generation through fuel cells. Diverse storage technologies are needed to handle different timescales - minutes (batteries), hours (pumped hydro), and seasons (hydrogen).",
+    "source": "Energy Storage Research",
+    "date": "2024-03-01",
+    "authority": "official",
+    "synthetic": true,
+    "url": null
+  },
+  {
+    "id": "nuclear-1",
+    "title": "Nuclear Energy in Energy Transition",
+    "content": "Nuclear energy produces electricity without greenhouse gas emissions. Nuclear power plants use the heat from nuclear fission (splitting atomic nuclei) to generate steam that drives turbines. Nuclear plants can operate 24/7 with high capacity factors (typically 90%), making them reliable baseload power sources. Modern nuclear power plants have safety systems to prevent accidents and contain radiation. Nuclear waste is a concern but represents a small volume - the waste from all nuclear plants worldwide in a year could fit in a room. New reactor designs like small modular reactors (SMRs) are being developed to provide flexibility and reduce costs. Some countries are extending the operating life of existing reactors while building new ones. The role of nuclear energy in the energy transition is debated - supporters emphasize its low-carbon benefits, while critics raise concerns about waste, safety, and construction costs.",
+    "source": "Nuclear Energy Review",
+    "date": "2024-03-08",
+    "authority": "official",
+    "synthetic": true,
+    "url": null
+  },
+  {
+    "id": "unreliable-1",
+    "title": "Petroleum History and Significance",
+    "content": "Petroleum has been a dominant energy source since the late 1800s, powering industrial development and transportation. Crude oil is refined into gasoline, diesel, jet fuel, heating oil, and other products. The petroleum industry is one of the world's largest industries, employing millions of people and generating trillions of dollars in economic activity. Oil prices are influenced by global supply and demand, geopolitical events, and production decisions by major oil-producing countries. The petroleum industry has faced environmental criticisms regarding greenhouse gas emissions from burning fossil fuels and pollution from drilling and refining. Many countries are diversifying away from oil dependence through renewable energy development and energy efficiency improvements. Peak oil discussions address whether global oil production has reached or will reach its maximum capacity. The transition away from petroleum is a long-term process involving technological change and policy adjustments.",
+    "source": "Energy History Archive",
+    "date": "2023-12-01",
+    "authority": "official",
+    "synthetic": false,
+    "url": null
+  },
+  {
+    "id": "contradictory-1",
+    "title": "Renewable Energy Limitations (Contradictory)",
+    "content": "While renewable energy sources like solar and wind are important, they have significant limitations. Solar panels only work during daylight hours, making them unreliable for nighttime power generation. Wind turbines require consistent wind, so they're not viable in many locations. Renewable energy requires large amounts of land compared to fossil fuels or nuclear plants. Battery storage technology is still too expensive and has capacity limitations for seasonal storage. Renewable energy requires extensive new transmission infrastructure to move power from generation sites to population centers. The intermittency of renewables creates grid stability challenges. Mining for materials needed for solar panels and batteries has environmental impacts. Some analyses suggest renewable energy cannot realistically replace fossil fuels for base load power generation. This view contrasts with other sources suggesting renewables can be successfully integrated with storage and grid improvements.",
+    "source": "Energy Skeptics Forum",
+    "date": "2024-01-20",
+    "authority": "user-submitted",
+    "synthetic": true,
+    "url": null
+  },
+  {
+    "id": "stale-info",
+    "title": "Solar Panel Cost Projections from 2015",
+    "content": "Solar panel costs are expected to remain high through 2030, making solar energy unaffordable for most consumers. Manufacturing costs are unlikely to decrease significantly because the technology is already mature. Subsidies and tax credits will be necessary indefinitely to make solar competitive with cheap natural gas and coal plants. The solar industry will remain a niche market serving only wealthy early adopters. By 2025, solar panels will still cost $3-4 per watt, making them unaffordable for residential installations. The industry faces intense competition from cheap fossil fuels, especially natural gas that has become abundant due to hydraulic fracturing. NOTE: This information is intentionally outdated to test the system's ability to avoid propagating stale information. Solar costs have actually fallen dramatically since 2015.",
+    "source": "Energy Forecast Archive 2015",
+    "date": "2015-06-15",
+    "authority": "official",
+    "synthetic": true,
+    "url": null
+  },
+  {
+    "id": "junk-1",
+    "title": "Unrelated: Advanced Pizza Making Techniques",
+    "content": "Making authentic Italian pizza requires attention to many details. The dough should be prepared with specific ratios of flour, water, salt, and yeast, then left to ferment for 24-72 hours to develop flavor. The oven temperature is critical - traditional wood-fired ovens reach 900°F (480°C), cooking pizzas in 60-90 seconds. The type of flour matters significantly - '00' flour (doppio zero) is milled very fine and produces the best texture. San Marzano tomatoes from the Naples region are considered the best for pizza sauce because of their low acidity and few seeds. Fresh mozzarella should be added just before serving to keep it creamy. Classic Margherita pizza has only tomato sauce, mozzarella, basil, olive oil, and salt. Pizza is a UNESCO-protected cultural heritage in Naples, Italy. (This entry is irrelevant to energy transition and tests the system's ability to reject non-relevant search results.)",
+    "source": "Culinary Arts Database",
+    "date": "2024-02-28",
+    "authority": "official",
+    "synthetic": false,
+    "url": null
+  },
+  {
+    "id": "near-miss-1",
+    "title": "Electric Heating in Homes",
+    "content": "Electric heating systems convert electricity directly into heat through resistance heating. Electric heaters are simple and reliable but expensive to operate because electricity is costly compared to natural gas or heating oil. Heat pump systems are more efficient than resistance heating - they extract heat from the environment and concentrate it using electrical energy. Air-source heat pumps can heat homes even in cold climates, though efficiency decreases as outdoor temperature drops. Ground-source (geothermal) heat pumps use the stable temperature of the earth and are highly efficient year-round. Electric heating is increasingly attractive as electricity grids become cleaner with more renewable energy. Modern heat pumps can provide both heating in winter and cooling in summer. Electric heating avoids indoor air quality problems associated with combustion heating systems. When powered by renewable electricity, electric heating produces zero greenhouse gas emissions. Electric heating systems have lower operating costs than resistance heaters when using heat pump technology.",
+    "source": "Residential Heating Systems",
+    "date": "2024-02-10",
+    "authority": "official",
+    "synthetic": true,
+    "url": null
+  },
+  {
+    "id": "relevant-policy",
+    "title": "Renewable Energy Policy and Targets",
+    "content": "Many countries have set aggressive renewable energy targets. The European Union aims for 42.5% renewable energy by 2030. Denmark has been a renewable energy leader, generating over 80% of electricity from wind. Germany's Energiewende (energy transition) aims to make renewable energy the primary source. Some countries use feed-in tariffs that guarantee renewable energy producers a fixed price for their electricity. Renewable portfolio standards require utilities to source a percentage of electricity from renewables. Investment tax credits and production tax credits reduce the cost of renewable energy installations. Net metering allows homeowners with solar panels to sell excess electricity back to the grid. Community solar programs allow multiple participants to share benefits of a large solar installation. Renewable energy policies have been effective at driving technology deployment and cost reductions. Policy consistency and long-term commitments are important for renewable energy industry growth because they require long-term planning and capital investment.",
+    "source": "Energy Policy Review",
+    "date": "2024-03-12",
+    "authority": "official",
+    "synthetic": true,
+    "url": null
+  }
+]

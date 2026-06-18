@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Simple Module Test</title>
+    <style>
+        body { font-family: monospace; background: #f0f0f0; padding: 20px; }
+        .box { background: white; border: 1px solid #ccc; padding: 15px; margin: 10px 0; border-radius: 4px; }
+        .success { background: #d4edda; border-color: #28a745; }
+        .error { background: #f8d7da; border-color: #dc3545; }
+        h2 { margin-top: 0; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Simple Module Test</h1>
+    
+    <div id="results"></div>
+
+    <script type="module">
+        const resultsEl = document.getElementById('results');
+        
+        function addResult(title, success, message) {
+            const box = document.createElement('div');
+            box.className = 'box ' + (success ? 'success' : 'error');
+            box.innerHTML = `<h2>${success ? '✓' : '✗'} ${title}</h2><p>${message}</p>`;
+            resultsEl.appendChild(box);
+        }
+        
+        try {
+            console.log('Test 1: Basic console log');
+            addResult('Test 1', true, 'Console.log works!');
+        } catch (e) {
+            addResult('Test 1', false, e.message);
+        }
+        
+        try {
+            console.log('Test 2: Importing ModelLoader');
+            const module = await import('./js/model-loader.js');
+            console.log('ModelLoader module:', module);
+            addResult('Test 2: Import ModelLoader', true, `Imported successfully. Has: ${Object.keys(module).join(', ')}`);
+        } catch (e) {
+            console.error('Test 2 error:', e);
+            addResult('Test 2: Import ModelLoader', false, e.message + '\n\nStack: ' + e.stack);
+        }
+        
+        try {
+            console.log('Test 3: Importing ModelManager');
+            const module = await import('./js/model-manager.js');
+            console.log('ModelManager module:', module);
+            addResult('Test 3: Import ModelManager', true, `Imported successfully. Has: ${Object.keys(module).join(', ')}`);
+        } catch (e) {
+            console.error('Test 3 error:', e);
+            addResult('Test 3: Import ModelManager', false, e.message + '\n\nStack: ' + e.stack);
+        }
+        
+        try {
+            console.log('Test 4: Create ModelLoader instance');
+            const { ModelLoader } = await import('./js/model-loader.js');
+            const loader = new ModelLoader('/models');
+            addResult('Test 4: Create ModelLoader', true, `Created successfully. Total size: ${loader.totalSize}MB, Files: ${loader.files.length}`);
+        } catch (e) {
+            console.error('Test 4 error:', e);
+            addResult('Test 4: Create ModelLoader', false, e.message);
+        }
+        
+        addResult('Tests Complete', true, 'All tests finished. Check browser console for details.');
+    </script>
+</body>
+</html>
