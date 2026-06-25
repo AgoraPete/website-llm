@@ -407,6 +407,65 @@ export class UIManager {
     }
 
     /**
+     * Create a streaming message element that updates as tokens arrive
+     * @returns {{ update: function, finalize: function }}
+     */
+    createStreamingMessage() {
+        const messageEl = document.createElement('div');
+        messageEl.className = 'message assistant streaming hidden';
+        const contentEl = document.createElement('div');
+        contentEl.className = 'message-content';
+        messageEl.appendChild(contentEl);
+        this.messagesArea.appendChild(messageEl);
+        this._scrollToBottom();
+
+        let accumulated = '';
+        let hasStarted = false;
+
+        return {
+            append: (token) => {
+                if (!hasStarted) {
+                    hasStarted = true;
+                    messageEl.classList.remove('hidden');
+                }
+                accumulated += token;
+                contentEl.innerHTML = this._renderMarkdown(this._escapeHtml(accumulated));
+                this._scrollToBottom();
+            },
+            finalize: (sources, confidence, elapsed) => {
+                messageEl.classList.remove('streaming');
+                let html = contentEl.innerHTML;
+
+                const metaParts = [];
+                if (elapsed !== null) {
+                    metaParts.push(`<span class="generation-timer">⚡ ${elapsed}s</span>`);
+                }
+                if (confidence) {
+                    metaParts.push(`<span class="confidence-badge ${this._getConfidenceClass(confidence)}">${this._getConfidenceText(confidence)}</span>`);
+                }
+                if (metaParts.length > 0) {
+                    html += `<div class="message-meta">${metaParts.join('')}</div>`;
+                }
+
+                if (sources && sources.length > 0) {
+                    html += '<div class="message-sources">';
+                    for (const source of sources) {
+                        html += `<div class="message-source">[${source.number}] ${this._escapeHtml(source.title)}</div>`;
+                    }
+                    html += '</div>';
+                    this._pushSourcesToDrawer(sources);
+                }
+
+                contentEl.innerHTML = html;
+                this._scrollToBottom();
+            },
+            remove: () => {
+                messageEl.remove();
+            }
+        };
+    }
+
+    /**
      * Helper: Escape HTML
      * @private
      */

@@ -24,6 +24,7 @@
                         <option value="qwen">Qwen1.5-0.5B (Transformers.js)</option>
                         <option value="bonsai-1bit">Bonsai 1.7B 1-bit (Wllama)</option>
                         <option value="bonsai-ternary">Bonsai 1.7B Ternary (Wllama)</option>
+
                     </select>
                     <button id="load-model-btn" class="load-btn">Load</button>
                 </span>
@@ -41,7 +42,7 @@
                 </div>
 
                 <div class="input-area">
-                    <form id="query-form" class="query-form">
+                    <div id="query-form" class="query-form" role="form" aria-label="Ask a question">
                         <input 
                             type="text" 
                             id="query-input" 
@@ -49,8 +50,8 @@
                             disabled
                             autocomplete="off"
                         >
-                        <button type="submit" id="query-button" disabled>Send</button>
-                    </form>
+                        <button type="button" id="query-button" disabled>Send</button>
+                    </div>
                 </div>
             </div>
 

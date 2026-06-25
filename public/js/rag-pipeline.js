@@ -3,44 +3,99 @@
  * Orchestrates retrieval and generation for evidence-grounded answers
  */
 
+const ENERGY_KEYWORDS = [
+    'solar', 'wind', 'energy', 'renewable', 'climate', 'carbon',
+    'greenhouse', 'emission', 'electric', 'power', 'grid', 'battery',
+    'nuclear', 'geothermal', 'hydro', 'biomass', 'turbine', 'panel',
+    'photovoltaic', 'efficiency', 'insulation', 'hvac', 'led',
+    'clean energy', 'fossil fuel', 'natural gas', 'coal',
+    'sustainability', 'transition', 'heat pump', 'ev', 'electric vehicle',
+    'energy storage', 'smart grid', 'distributed generation',
+    'net zero', 'carbon capture', 'recycling', 'conservation',
+    'energy policy', 'epa', 'environment',
+];
+
 export class RAGPipeline {
     constructor(modelManager, vectorStore) {
         this.modelManager = modelManager;
         this.vectorStore = vectorStore;
-        this.retrievalTopK = 5;
+        this.retrievalTopK = 3;
         this.minRelevanceScore = 0.1; // Minimum relevance to use for context
     }
 
     /**
      * Process a user query through the full RAG pipeline
      * @param {string} query - User query
+     * @param {function} onToken - Optional callback for streaming tokens
      * @returns {object} Result with answer, sources, confidence, etc.
      */
-    async process(query) {
+    async process(query, onToken) {
         console.log('🔄 Processing query:', query);
 
         try {
-            // Step 1: Classify the request
-            const classification = await this.modelManager.classify(query);
-            console.log('Classification:', classification);
-
-            if (classification === 'REFUSE') {
-                return this._handleRefusal(query);
+            // Step 0: Check query cache
+            const modelId = this.modelManager.currentModelId;
+            const cached = await this.vectorStore.getCachedQueryResult(query, modelId);
+            if (cached) {
+                console.log('   [cache-hit] returning cached result');
+                if (cached.refused) {
+                    return {
+                        refusalMessage: cached.refusalMessage,
+                        suggestedQuery: cached.suggestedQuery,
+                        refused: true,
+                        sources: null
+                    };
+                }
+                if (onToken) {
+                    onToken(cached.answer);
+                }
+                return {
+                    answer: cached.answer,
+                    sources: cached.sources,
+                    confidence: cached.confidence,
+                    refused: false,
+                    metadata: {
+                        query,
+                        rewrittenQuery: cached.rewrittenQuery,
+                        retrievalScore: cached.retrievalScore,
+                        documentCount: cached.documentCount,
+                        cached: true
+                    }
+                };
             }
 
-            // Step 2: Rewrite query for better retrieval
-            const rewrittenQuery = await this.modelManager.rewriteQuery(query);
-            console.log('Rewritten query:', rewrittenQuery);
+            const q = query.toLowerCase();
+            const isEnergyQuery = ENERGY_KEYWORDS.some(kw => q.includes(kw));
 
-            // Step 3: Retrieve relevant documents
-            const searchResults = this.vectorStore.search(rewrittenQuery, this.retrievalTopK);
-            console.log(`Retrieved ${searchResults.length} documents`);
+            let classification, rewrittenQuery, searchResults;
 
-            if (searchResults.length === 0) {
-                return this._handleNoEvidence(query);
+            if (isEnergyQuery) {
+                classification = 'SAFE_RETRIEVAL_NEEDED';
+                rewrittenQuery = query;
+                searchResults = this.vectorStore.search(rewrittenQuery, this.retrievalTopK);
+                console.log('   [fast-path] energy keyword match, using raw query');
+            } else {
+                const [rawResults, classifyResult] = await Promise.all([
+                    this.vectorStore.search(query, this.retrievalTopK * 2),
+                    this.modelManager.classifyAndRewrite(query)
+                ]);
+
+                classification = classifyResult.classification;
+                rewrittenQuery = classifyResult.rewritten;
+                console.log('   [llm-path] Classification:', classification, '| Rewritten:', rewrittenQuery);
+
+                if (classification === 'REFUSE') {
+                    return this._handleRefusal(query);
+                }
+
+                if (rewrittenQuery !== query) {
+                    searchResults = this.vectorStore.rerank(rawResults, rewrittenQuery)
+                        .slice(0, this.retrievalTopK);
+                } else {
+                    searchResults = rawResults;
+                }
             }
 
-            // Step 4: Filter by minimum relevance
             const relevantDocs = searchResults.filter(
                 doc => doc.score > this.minRelevanceScore
             );
@@ -49,26 +104,14 @@ export class RAGPipeline {
                 return this._handleWeakEvidence(query);
             }
 
-            // Step 5: Format context
             const context = this.vectorStore.formatContext(relevantDocs);
-
-            // Step 6: Synthesize answer from context
-            const { answer } = await this.modelManager.synthesizeAnswer(
-                context,
-                query
-            );
-
-            // Step 7: Strip inline "Sources:" section from answer (model appends it)
+            const { answer } = await this.modelManager.synthesizeAnswer(context, query, onToken);
             const cleanAnswer = this._sanitizeAnswer(answer);
-
-            // Step 8: Build sources from all retrieved documents
             const sources = this._buildSourcesList(relevantDocs);
-
-            // Step 9: Calculate confidence from relevance score
             const relevanceScore = relevantDocs[0].score;
             const confidence = relevanceScore > 0.7 ? 'high' : relevanceScore > 0.3 ? 'medium' : 'low';
 
-            return {
+            const result = {
                 answer: cleanAnswer,
                 sources,
                 confidence,
@@ -80,6 +123,18 @@ export class RAGPipeline {
                     documentCount: relevantDocs.length
                 }
             };
+
+            this.vectorStore.cacheQueryResult(query, modelId, {
+                answer: cleanAnswer,
+                sources,
+                confidence,
+                rewrittenQuery,
+                retrievalScore: relevanceScore,
+                documentCount: relevantDocs.length,
+                refused: false
+            });
+
+            return result;
 
         } catch (error) {
             console.error('Pipeline error:', error);

@@ -63,26 +63,28 @@ class App {
     setupEventHandlers() {
         const form = document.getElementById('query-form');
         const input = document.getElementById('query-input');
+        const button = document.getElementById('query-button');
         const drawerBtn = document.getElementById('close-drawer');
 
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
+        const submitQuery = () => {
             const query = input.value.trim();
             if (query) {
                 input.value = '';
-                await this.handleQuery(query);
+                this.handleQuery(query);
+            }
+        };
+
+        button.addEventListener('click', submitQuery);
+
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.repeat) {
+                e.preventDefault();
+                submitQuery();
             }
         });
 
         drawerBtn.addEventListener('click', () => {
             this.uiManager.closeSourceDrawer();
-        });
-
-        input.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                form.dispatchEvent(new Event('submit'));
-            }
         });
     }
 
@@ -163,13 +165,18 @@ class App {
             // Yield to browser so user message + thinking paint before pipeline
             await new Promise(r => setTimeout(r, 30));
 
-            const result = await this.ragPipeline.process(query);
+            const streamingMsg = this.uiManager.createStreamingMessage();
+
+            const result = await this.ragPipeline.process(query, (token) => {
+                streamingMsg.append(token);
+            });
 
             this.uiManager.hideThinking();
 
             const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
 
             if (result.refused) {
+                streamingMsg.remove();
                 this.uiManager.addAssistantMessage(
                     result.refusalMessage,
                     null,
@@ -178,16 +185,15 @@ class App {
                     elapsed
                 );
             } else {
-                this.uiManager.addAssistantMessage(
-                    result.answer,
+                streamingMsg.finalize(
                     result.sources,
                     result.confidence,
-                    null,
                     elapsed
                 );
             }
         } catch (error) {
             this.uiManager.hideThinking();
+            streamingMsg.remove();
             console.error('Query processing failed:', error);
             const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
             this.uiManager.addAssistantMessage(

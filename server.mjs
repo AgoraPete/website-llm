@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(DIR, 'public');
-const WLLAMA_ESM = path.join(DIR, 'node_modules', '@wllama', 'wllama', 'esm');
+const WLLAMA_ESM = path.join(DIR, 'node_modules', '@agorapete', 'wllama', 'esm');
 const PORT = process.env.PORT || 8080;
 
 const MIME = {
@@ -70,6 +70,6 @@ http.createServer((req, res) => {
 }).listen(PORT, () => {
   console.log(`\n  🚀 RAG Demo Server running at:
   http://localhost:${PORT}/
-  Models: Qwen1.5-0.5B | Bonsai 1-bit | Bonsai Ternary 1.58-bit
+  Models: Qwen1.5-0.5B | Bonsai 1-bit (GGUF/ONNX) | Bonsai Ternary (GGUF/ONNX)
   `);
 });

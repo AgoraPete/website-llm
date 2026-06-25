@@ -492,6 +492,11 @@ body {
     40% { opacity: 1; }
 }
 
+/* Streaming visibility — hidden until first token arrives */
+.message.streaming.hidden {
+    display: none;
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
     .app-header {

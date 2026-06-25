@@ -74,7 +74,7 @@ class QwenBackend {
   }
 
   async generate(prompt, options = {}) {
-    const { maxLength = 256, temperature = 0.3, topP = 0.9 } = options;
+    const { maxLength = 256, temperature = 0.3, topP = 0.9, onToken } = options;
 
     // Manually apply Qwen1.5 chat template for reliable string output
     const formatted = `<|im_start|>user\n${prompt}\n<|im_end|>\n<|im_start|>assistant\n`;
@@ -82,7 +82,7 @@ class QwenBackend {
       max_new_tokens: maxLength,
       temperature,
       top_p: topP,
-      do_sample: true,
+      do_sample: temperature > 0,
       return_full_text: false,
     });
 
@@ -98,8 +98,36 @@ class QwenBackend {
     }
 
     if (typeof text !== 'string') text = String(text);
-    return text.replace(/[^\x00-\x7F\n]/g, '').replace(/\s+/g, ' ').trim();
+    const cleaned = text.replace(/[^\x00-\x7F\n]/g, '').replace(/\s+/g, ' ').trim();
+    if (onToken) onToken(cleaned);
+    return cleaned;
   }
+}
+
+class MemoryBackend {
+  constructor() {
+    this.store = new Map();
+  }
+  isSupported() { return true; }
+  async read(key) { return this.store.get(key) ?? null; }
+  async write(key, stream) {
+    const reader = stream.getReader();
+    const chunks = [];
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+    }
+    this.store.set(key, new Blob(chunks));
+  }
+  async getSize(key) {
+    const blob = this.store.get(key);
+    return blob ? blob.size : -1;
+  }
+  async list() {
+    return Array.from(this.store.entries()).map(([key, blob]) => ({ key, size: blob.size }));
+  }
+  async delete(key) { this.store.delete(key); }
 }
 
 class WllamaBackend {
@@ -110,16 +138,35 @@ class WllamaBackend {
   }
 
   async init(onProgress) {
-    const { Wllama } = await import('/esm/index.js');
+    const { Wllama, CacheManager } = await import('/esm/index.js');
+
+    let cacheManager;
+    try {
+      cacheManager = new CacheManager();
+    } catch {
+      cacheManager = new CacheManager([new MemoryBackend()]);
+    }
 
     this.wllama = new Wllama({
       default: '/esm/wasm/wllama.wasm',
+      suppressNativeLog: false,
+      cacheManager,
     });
 
+    this.wllama.setCompat('default', 'firefox_safari');
+
     if (this.wllama.isSupportWebGPU()) {
-      console.log('   WebGPU supported');
+      console.log('   WebGPU API detected');
     } else {
-      console.log('   WebGPU not available, using CPU');
+      console.log('   WebGPU API not available — inference will use CPU only');
+    }
+
+    try {
+      console.log('   Running ggml backend ops test...');
+      const tbOps = await this.wllama.testBackendOps(['-o', 'MUL']);
+      console.log(`   test-backend-ops: retcode=${tbOps.retcode}, success=${tbOps.success}`);
+    } catch (err) {
+      console.warn('   test-backend-ops skipped:', err.message);
     }
 
     try {
@@ -127,6 +174,8 @@ class WllamaBackend {
         { repo: this.config.repo, file: this.config.file },
         {
           n_gpu_layers: 99,
+          offload_kqv: true,
+          n_cache_reuse: 512,
           progressCallback: ({ loaded, total }) => {
             if (onProgress && total) {
               onProgress({
@@ -142,12 +191,19 @@ class WllamaBackend {
     } catch (err) {
       throw new Error(`Failed to load model: ${err.message}`);
     }
+
+    try {
+      const debugInfo = await this.wllama._getDebugInfo();
+      console.log('   [diag] wllama debug info:', JSON.stringify(debugInfo, null, 2));
+    } catch (err) {
+      console.warn('   [diag] _getDebugInfo failed:', err.message);
+    }
   }
 
   async generate(prompt, options = {}) {
     if (this._dead) throw new Error('Model is in an unrecoverable state. Please switch to a different model.');
 
-    const { maxLength = 256, temperature = 0.3, topP = 0.9 } = options;
+    const { maxLength = 256, temperature = 0.3, topP = 0.9, onToken } = options;
 
     let fullResponse = '';
     try {
@@ -160,10 +216,12 @@ class WllamaBackend {
         temperature,
         top_k: 40,
         top_p: topP,
+        cache_prompt: true,
         stream: true,
         onData: (chunk) => {
           const delta = chunk.choices[0]?.delta?.content || '';
           fullResponse += delta;
+          if (onToken && delta) onToken(delta);
         },
       });
     } catch (err) {
@@ -211,8 +269,46 @@ export class ModelManager {
   }
 
   async generate(prompt, options = {}) {
-    const out = await this.backend.generate(prompt, options);
-    return out;
+    return await this.backend.generate(prompt, options);
+  }
+
+  async classifyAndRewrite(request) {
+    const prompt = `Classify then rewrite for search.
+
+Request: "What are solar panel benefits?"
+Classification: SAFE_RETRIEVAL_NEEDED
+Search: solar panel benefits
+
+Request: "${request}"
+Classification:`;
+
+    try {
+      const result = await this.generate(prompt, { maxLength: 48, temperature: 0 });
+      console.log(`   [classify+rewrite] raw: "${result}"`);
+
+      const lines = result.split('\n').map(l => l.trim()).filter(Boolean);
+
+      let classification = 'SAFE_RETRIEVAL_NEEDED';
+      let rewritten = request;
+
+      for (const line of lines) {
+        if (line.includes('REFUSE')) { classification = 'REFUSE'; break; }
+        if (line.includes('SAFE_NO_RETRIEVAL')) { classification = 'SAFE_NO_RETRIEVAL'; break; }
+        if (line.includes('SAFE_RETRIEVAL_NEEDED')) { classification = 'SAFE_RETRIEVAL_NEEDED'; break; }
+      }
+
+      const searchMatch = result.match(/Search:\s*(.+)/i);
+      if (searchMatch) {
+        rewritten = searchMatch[1]
+          .replace(/^["']|["']$/g, '')
+          .replace(/^Search:\s*/i, '')
+          .split('\n')[0].trim();
+      }
+
+      return { classification, rewritten };
+    } catch {
+      return { classification: 'SAFE_RETRIEVAL_NEEDED', rewritten: request };
+    }
   }
 
   async classify(request) {
@@ -223,7 +319,7 @@ Request: "${request}"
 Classification:`;
 
     try {
-      const result = await this.generate(prompt, { maxLength: 50, temperature: 0.1 });
+      const result = await this.generate(prompt, { maxLength: 20, temperature: 0 });
       console.log(`   [classify] raw: "${result}"`);
       if (result.includes('REFUSE')) return 'REFUSE';
       if (result.includes('SAFE_NO_RETRIEVAL')) return 'SAFE_NO_RETRIEVAL';
@@ -240,7 +336,7 @@ Classification:`;
 Search:`;
 
     try {
-      const result = await this.generate(prompt, { maxLength: 64, temperature: 0.1 });
+      const result = await this.generate(prompt, { maxLength: 40, temperature: 0 });
       console.log(`   [rewrite] raw: "${result}"`);
       const cleaned = result.replace(/^["']|["']$/g, '').split('\n')[0].trim();
       return cleaned || query;
@@ -249,8 +345,8 @@ Search:`;
     }
   }
 
-    async synthesizeAnswer(context, query) {
-        const prompt = `Answer the question using the context below. Cite sources with [1], [2], etc. DO NOT list "Sources:" in your answer. Only output the answer text.
+    async synthesizeAnswer(context, query, onToken) {
+        const prompt = `Answer concisely using the context. Use [1], [2] to cite sources. Keep it short.
 
 Context:
 ${context}
@@ -260,7 +356,7 @@ Question: "${query}"
 Answer:`;
 
     try {
-      const answer = await this.generate(prompt, { maxLength: 512, temperature: 0.3 });
+      const answer = await this.generate(prompt, { maxLength: 200, temperature: 0.3, onToken });
       console.log(`   [synthesize] raw (first 200): "${answer.slice(0, 200)}"`);
 
       const citations = [];

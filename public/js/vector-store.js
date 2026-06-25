@@ -1,140 +1,161 @@
-/**
- * Vector Store
- * In-memory semantic search using embeddings
- * For MVP, uses simple TF-IDF-like relevance scoring
- */
-
 export class VectorStore {
     constructor() {
         this.documents = [];
+        this.chunks = [];
         this.db = null;
+        this.chunkSize = 200;
+        this.chunkOverlap = 25;
+        this.dbVersion = 2;
+        this.cacheTTL = 24 * 60 * 60 * 1000;
     }
 
     async init() {
-        // Initialize IndexedDB for persistence
-        return new Promise((resolve, reject) => {
-            const request = indexedDB.open('RAG_DB', 1);
+        try {
+            await new Promise((resolve, reject) => {
+                const request = indexedDB.open('RAG_DB', this.dbVersion);
 
-            request.onerror = () => reject(request.error);
-            request.onsuccess = () => {
-                this.db = request.result;
-                resolve();
-            };
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => {
+                    this.db = request.result;
+                    resolve();
+                };
 
-            request.onupgradeneeded = (event) => {
-                const db = event.target.result;
-                if (!db.objectStoreNames.contains('documents')) {
-                    const store = db.createObjectStore('documents', { keyPath: 'id', autoIncrement: true });
-                    store.createIndex('source', 'source', { unique: false });
-                    store.createIndex('date', 'date', { unique: false });
-                }
-            };
-        });
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains('documents')) {
+                        const store = db.createObjectStore('documents', { keyPath: 'id', autoIncrement: true });
+                        store.createIndex('source', 'source', { unique: false });
+                        store.createIndex('date', 'date', { unique: false });
+                    }
+                    if (!db.objectStoreNames.contains('query_cache')) {
+                        db.createObjectStore('query_cache', { keyPath: 'queryHash' });
+                    }
+                    if (!db.objectStoreNames.contains('chunks')) {
+                        const chunkStore = db.createObjectStore('chunks', { keyPath: 'id', autoIncrement: true });
+                        chunkStore.createIndex('parentId', 'parentId', { unique: false });
+                    }
+                };
+            });
+        } catch (e) {
+            console.warn('IndexedDB unavailable, running in memory-only mode:', e.message);
+            this.db = null;
+        }
     }
 
-    /**
-     * Add documents to the store
-     * @param {array} documents - Array of document objects
-     */
+    _chunkDocuments(documents) {
+        const chunks = [];
+        for (const doc of documents) {
+            if (!doc.content) continue;
+            const words = doc.content.split(/\s+/);
+            if (words.length <= this.chunkSize) {
+                chunks.push({
+                    parentId: doc.id,
+                    title: doc.title,
+                    content: doc.content,
+                    source: doc.source,
+                    date: doc.date,
+                    authority: doc.authority || 'user-submitted',
+                    synthetic: doc.synthetic || false,
+                    url: doc.url || null,
+                    chunkIndex: 0,
+                    wordCount: words.length
+                });
+                continue;
+            }
+            let chunkIndex = 0;
+            const stride = this.chunkSize - this.chunkOverlap;
+            for (let i = 0; i < words.length; i += stride) {
+                const chunkWords = words.slice(i, i + this.chunkSize);
+                if (chunkWords.length < 40) continue;
+                chunks.push({
+                    parentId: doc.id,
+                    title: doc.title,
+                    content: chunkWords.join(' '),
+                    source: doc.source,
+                    date: doc.date,
+                    authority: doc.authority || 'user-submitted',
+                    synthetic: doc.synthetic || false,
+                    url: doc.url || null,
+                    chunkIndex: chunkIndex++,
+                    wordCount: chunkWords.length
+                });
+            }
+        }
+        return chunks;
+    }
+
     async addDocuments(documents) {
         this.documents = documents;
+        this.chunks = this._chunkDocuments(documents);
 
-        // Persist to IndexedDB
-        return new Promise((resolve, reject) => {
-            try {
-                const transaction = this.db.transaction('documents', 'readwrite');
-                const store = transaction.objectStore('documents');
+        if (!this.db) return;
 
-                // Clear existing documents first
-                store.clear();
+        try {
+            const transaction = this.db.transaction(['documents', 'chunks', 'query_cache'], 'readwrite');
+            const docStore = transaction.objectStore('documents');
+            const chunkStore = transaction.objectStore('chunks');
+            const cacheStore = transaction.objectStore('query_cache');
 
-                documents.forEach(doc => {
-                    try {
-                        store.add(doc);
-                    } catch (e) {
-                        console.error('Error adding document to store:', e, doc);
-                        // Continue with other documents
-                    }
-                });
+            docStore.clear();
+            chunkStore.clear();
+            cacheStore.clear();
 
-                transaction.onerror = () => {
-                    console.error('Transaction error:', transaction.error);
-                    reject(transaction.error || new Error('IndexedDB transaction failed'));
-                };
-                transaction.oncomplete = () => resolve();
-            } catch (e) {
-                console.error('Failed to initialize IndexedDB transaction:', e);
-                reject(e);
-            }
-        });
+            documents.forEach(doc => {
+                try { docStore.add(doc); } catch (e) { console.error('Error adding document:', e); }
+            });
+            this.chunks.forEach(chunk => {
+                try { chunkStore.add(chunk); } catch (e) { console.error('Error adding chunk:', e); }
+            });
+        } catch (e) {
+            console.warn('Failed to persist corpus to IndexedDB:', e.message);
+        }
     }
 
-    /**
-     * Search for relevant documents
-     * @param {string} query - Search query
-     * @param {number} topK - Number of results to return
-     * @returns {array} Top K relevant documents with scores
-     */
     search(query, topK = 5) {
-        if (this.documents.length === 0) {
-            return [];
-        }
+        const source = this.chunks.length > 0 ? this.chunks : this.documents;
+        if (source.length === 0) return [];
 
-        // Tokenize query
         const queryTokens = this._tokenize(query);
-
-        // Score each document
-        const scores = this.documents.map((doc, idx) => {
-            const score = this._calculateRelevance(queryTokens, doc);
-            return {
-                ...doc,
-                score,
-                index: idx
-            };
+        const scores = source.map((item) => {
+            const score = this._calculateRelevance(queryTokens, item);
+            return { ...item, score };
         });
 
-        // Sort by score and return top K
         return scores
             .sort((a, b) => b.score - a.score)
             .slice(0, topK);
     }
 
-    /**
-     * Calculate relevance score between query and document
-     * Uses simple TF-IDF-like scoring
-     * @private
-     */
+    rerank(results, query) {
+        const queryTokens = this._tokenize(query);
+        return results
+            .map(r => ({ ...r, score: this._calculateRelevance(queryTokens, r) }))
+            .sort((a, b) => b.score - a.score);
+    }
+
     _calculateRelevance(queryTokens, document) {
         const docTokens = this._tokenize(document.content);
         const docTitle = this._tokenize(document.title);
 
         let score = 0;
 
-        // Title matches are weighted higher
         for (const token of queryTokens) {
             if (docTitle.includes(token)) {
                 score += 10;
             }
-            // Content matches
             const count = docTokens.filter(t => t === token).length;
             score += count * 2;
         }
 
-        // Normalize by document length to avoid bias toward long documents
         const normalization = Math.log(docTokens.length + 1);
         score = score / normalization;
 
-        // Apply metadata boost
         if (document.authority === 'official') score *= 1.2;
         if (document.synthetic) score *= 0.8;
 
         return score;
     }
 
-    /**
-     * Tokenize text into lowercase words
-     * @private
-     */
     _tokenize(text) {
         if (!text) return [];
         return text
@@ -142,32 +163,19 @@ export class VectorStore {
             .match(/\b\w+\b/g) || [];
     }
 
-    /**
-     * Format search results as context for the model
-     * @param {array} results - Search results from search()
-     * @returns {string} Formatted context string with citations
-     */
     formatContext(results) {
-        if (results.length === 0) {
-            return '';
-        }
+        if (results.length === 0) return '';
 
         let context = '';
         results.forEach((result, idx) => {
             context += `[${idx + 1}] ${result.title}\n`;
             context += `Source: ${result.source} | Date: ${result.date}\n`;
-            context += `${result.content.substring(0, 300)}...\n\n`;
+            context += `${result.content}\n\n`;
         });
 
         return context;
     }
 
-    /**
-     * Get document metadata for citation
-     * @param {number} index - Document index in search results
-     * @param {array} results - Original search results
-     * @returns {object} Citation metadata
-     */
     getCitation(index, results) {
         if (index < 0 || index >= results.length) {
             return null;
@@ -184,48 +192,103 @@ export class VectorStore {
         };
     }
 
-    /**
-     * Load documents from IndexedDB
-     * @returns {array} All stored documents
-     */
     async loadFromDB() {
-        return new Promise((resolve, reject) => {
-            const transaction = this.db.transaction('documents', 'readonly');
-            const store = transaction.objectStore('documents');
-            const request = store.getAll();
+        if (!this.db) return [];
 
-            request.onerror = () => reject(request.error);
-            request.onsuccess = () => {
-                this.documents = request.result;
-                resolve(this.documents);
-            };
-        });
+        try {
+            const transaction = this.db.transaction(['documents', 'chunks'], 'readonly');
+            const docRequest = transaction.objectStore('documents').getAll();
+            const chunkRequest = transaction.objectStore('chunks').getAll();
+
+            return new Promise((resolve) => {
+                docRequest.onsuccess = () => { };
+                chunkRequest.onsuccess = () => { };
+                transaction.oncomplete = () => {
+                    this.documents = docRequest.result || [];
+                    this.chunks = chunkRequest.result || [];
+                    resolve(this.documents);
+                };
+                transaction.onerror = () => resolve([]);
+            });
+        } catch {
+            return [];
+        }
     }
 
-    /**
-     * Clear all documents
-     */
     async clear() {
-        return new Promise((resolve, reject) => {
-            const transaction = this.db.transaction('documents', 'readwrite');
-            const store = transaction.objectStore('documents');
-            const request = store.clear();
+        this.documents = [];
+        this.chunks = [];
 
-            request.onerror = () => reject(request.error);
-            request.onsuccess = () => {
-                this.documents = [];
-                resolve();
-            };
-        });
+        if (!this.db) return;
+
+        try {
+            const transaction = this.db.transaction(['documents', 'chunks', 'query_cache'], 'readwrite');
+            transaction.objectStore('documents').clear();
+            transaction.objectStore('chunks').clear();
+            transaction.objectStore('query_cache').clear();
+        } catch (e) {
+            console.warn('Failed to clear IndexedDB:', e.message);
+        }
     }
 
-    /**
-     * Get statistics about the corpus
-     * @returns {object} Corpus stats
-     */
+    _getQueryKey(query, modelId) {
+        return `${modelId}::${query.toLowerCase().trim().slice(0, 200)}`;
+    }
+
+    async cacheQueryResult(query, modelId, result) {
+        if (!this.db) return;
+        try {
+            const key = this._getQueryKey(query, modelId);
+            const entry = {
+                queryHash: key,
+                query,
+                modelId,
+                ...result,
+                timestamp: Date.now()
+            };
+            const transaction = this.db.transaction('query_cache', 'readwrite');
+            transaction.objectStore('query_cache').put(entry);
+        } catch (e) {
+            console.warn('Failed to cache query result:', e);
+        }
+    }
+
+    async getCachedQueryResult(query, modelId) {
+        if (!this.db) return null;
+        try {
+            const key = this._getQueryKey(query, modelId);
+            const transaction = this.db.transaction('query_cache', 'readonly');
+            const request = transaction.objectStore('query_cache').get(key);
+
+            return new Promise((resolve) => {
+                request.onsuccess = () => {
+                    const entry = request.result;
+                    if (!entry) return resolve(null);
+                    if (Date.now() - entry.timestamp > this.cacheTTL) {
+                        this._deleteCachedQuery(key);
+                        return resolve(null);
+                    }
+                    resolve(entry);
+                };
+                request.onerror = () => resolve(null);
+            });
+        } catch {
+            return null;
+        }
+    }
+
+    async _deleteCachedQuery(key) {
+        if (!this.db) return;
+        try {
+            const transaction = this.db.transaction('query_cache', 'readwrite');
+            transaction.objectStore('query_cache').delete(key);
+        } catch {}
+    }
+
     getStats() {
         return {
             totalDocuments: this.documents.length,
+            totalChunks: this.chunks.length,
             totalContent: this.documents.reduce((sum, doc) => sum + doc.content.length, 0),
             sources: [...new Set(this.documents.map(d => d.source))],
             dateRange: {
